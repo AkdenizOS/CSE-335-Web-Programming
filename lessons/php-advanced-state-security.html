@@ -1,0 +1,70 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--final">Final</span>
+    <span class="src">Hafta 12 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/assignments/car-fleet-project/requirements.txt" target="_blank" rel="noopener noreferrer">Car Fleet Proje Gereksinimleri ↗</a></span>
+  </div>
+  <h1>PHP Gelişmiş Konular: Session, Cookie ve Güvenlik</h1>
+  <p class="lead">Durumsuz HTTP üzerinde Session ve Cookie ile oturum yönetimi, Admin/User rol kontrolü, dosya yükleme, JSON API'ler ve temel web güvenliği (XSS, SQLi, CSRF).</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="stateless-cookie-session" data-min="5">
+  <h2>Durumsuz HTTP, Cookie ve Session</h2>
+  <p>HTTP protokolü doğası gereği <strong>durumsuzdur (stateless)</strong>: sunucu 1 saniye önce giriş yapan kullanıcıyı bir sonraki istekte kendiliğinden hatırlamaz. Oturumu sürdürmek için iki mekanizma birlikte çalışır:</p>
+  <div class="box box--rule"><span class="box__label">Kural · Cookie vs. Session</span>
+    <ul>
+      <li><strong>Cookie (Çerez):</strong> Sunucunun <code>Set-Cookie</code> başlığıyla tarayıcıya bıraktığı küçük anahtar–değer bilgisidir (ör. dil tercihi, tema). Tarayıcıda saklandığı için kullanıcı tarafından <strong>okunabilir ve değiştirilebilir</strong>.</li>
+      <li><strong>Session (Oturum — <code>$_SESSION</code>):</strong> Asıl veriler (<code>user_id</code>, <code>role = 'admin'</code>) <strong>sunucuda</strong> tutulur; tarayıcıya yalnızca tahmin edilemez bir oturum kimliği (<code>PHPSESSID</code>) çerezi verilir.</li>
+    </ul>
+  </div>
+  <pre><code>&lt;?php
+session_start();
+// Admin sayfası koruması (Car Fleet Administrator Side)
+if (empty($_SESSION["user_id"]) || ($_SESSION["role"] ?? "") !== "admin") {
+  http_response_code(403);
+  exit("Bu alana erişim yetkiniz yok.");
+}
+?&gt;</code></pre>
+  <div class="box box--trap"><span class="box__label">Tuzak · Çerez Bayraklarını Unutmak ve Rolü Çerezde Tutmak</span>
+    <p><code>setcookie("role", "admin")</code> şeklinde yetki saklamak kritik bir açıktır — herhangi biri DevTools'tan çerezi düzenleyip yönetici olur. Oturum çerezi (<code>PHPSESSID</code>) mutlaka <code>HttpOnly</code> (JS okuyamasın → XSS çalamasın), <code>Secure</code> (yalnızca HTTPS) ve <code>SameSite=Lax</code> (CSRF azaltımı) bayraklarıyla verilmelidir.</p>
+  </div>
+  <div class="quiz" id="cse335-w12-q1">
+    <p class="quiz__q">Oturum çerezinde <code>HttpOnly</code> bayrağını etkinleştirmenin doğrudan koruma sağladığı senaryo hangisidir?</p>
+    <button class="quiz__opt" data-correct>Sayfada bir XSS açığı bulunsa bile saldırganın <code>document.cookie</code> ile <code>PHPSESSID</code> değerini okumasını engeller<span class="why"><code>HttpOnly</code> çerezleri yalnızca HTTP isteklerinde tarayıcı tarafından otomatik gönderilir; JavaScript'in <code>document.cookie</code> API'sinden gizlenir.</span></button>
+    <button class="quiz__opt">Veritabanındaki SQL Injection saldırılarını otomatik olarak durdurur<span class="why">SQL Injection veritabanı katmanında Prepared Statements ile önlenir; çerez bayraklarıyla ilgisi yoktur.</span></button>
+    <button class="quiz__opt">Çerezin yalnızca HTTP (şifresiz) bağlantılarda gönderilmesini sağlar<span class="why">İsmi yanıltıcı olabilir: <code>HttpOnly</code> "JS erişemesin" demektir; HTTPS zorunluluğu <code>Secure</code> bayrağıyla konur.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="uploads-and-json" data-min="4">
+  <h2>Dosya Yükleme (<code>$_FILES</code>) ve JSON API Yanıtları</h2>
+  <p>Car Fleet gereksinimlerinde kullanıcı profil fotoğrafını güncelleyebilir (<em>User Side #5</em>) ve yönetim paneli haritada canlı araç konumları/batarya seviyelerini gösterebilir (<em>Admin Side #6–#7</em>).</p>
+  <ul>
+    <li><strong>Dosya yükleme:</strong> Formda <code>enctype="multipart/form-data"</code> zorunludur. Sunucuda dosya adı asla kullanıcının verdiği hâliyle kaydedilmez; MIME tipi ve boyut doğrulanır, rastgele isim (<code>bin2hex(random_bytes(16)) . ".webp"</code>) üretilir ve yükleme klasöründe PHP çalıştırılması kapatılır.</li>
+    <li><strong>JSON API:</strong> Harita veya batarya verisini sayfa yenilemeden tarayıcıdaki <code>fetch()</code> çağrısına vermek için PHP şu şekilde JSON döner:
+      <pre><code>header("Content-Type: application/json; charset=utf-8");
+echo json_encode(["car_id" =&gt; 12, "battery" =&gt; 74, "busy" =&gt; true]);</code></pre>
+    </li>
+  </ul>
+</section>
+
+<section class="lsec" id="csrf-and-security-trio" data-min="5">
+  <h2>Web Güvenlik Üçlüsü: SQLi, XSS ve CSRF</h2>
+  <p>Üç klasik web saldırısı sıklıkla birbirine karıştırılır. Her birinin hedefi ve tek cümlelik savunması net olmalıdır:</p>
+  <div class="box box--example"><span class="box__label">Özet · Üç Saldırı, Üç Kesin Savunma</span>
+    <ul>
+      <li><strong>SQL Injection (SQLi):</strong> Hedef = <em>Veritabanı</em>. Savunma = <strong>Prepared Statements</strong> (PDO/MySQLi/JDBC parametre bağlama).</li>
+      <li><strong>XSS (Cross-Site Scripting):</strong> Hedef = <em>Kurbanın tarayıcısı</em>. Savunma = PHP'de <code>htmlspecialchars(..., ENT_QUOTES, 'UTF-8')</code>, JS'de <code>textContent</code>.</li>
+      <li><strong>CSRF (Cross-Site Request Forgery):</strong> Hedef = <em>Kurbanın açık oturumu üzerinden habersiz işlem yaptırmak</em> (ör. başka bir siteden gizli form gönderip şifre değiştirmek). Savunma = Her POST formuna oturuma özel rastgele <strong>CSRF Token</strong> koymak ve sunucuda <code>hash_equals($_SESSION['csrf'], $_POST['csrf'])</code> ile doğrulamak + <code>SameSite</code> çerez.</li>
+    </ul>
+  </div>
+  <div class="quiz" id="cse335-w12-q2">
+    <p class="quiz__q">Car Fleet hesabına giriş yapmış bir kullanıcı, başka bir sekmede zararlı bir sayfayı açtığında o sayfa arka planda <code>https://fleet.example/change-password.php</code> adresine gizli bir POST isteği gönderiyor. Tarayıcı oturum çerezini otomatik eklediği için şifre değişiyor. Bu saldırının adı ve temel savunması nedir?</p>
+    <button class="quiz__opt" data-correct>CSRF (Cross-Site Request Forgery); savunma olarak oturuma bağlı CSRF token doğrulaması ve <code>SameSite</code> çerez kullanılır<span class="why">Saldırgan çerezi okuyamaz ama tarayıcının isteğe çerezi otomatik eklemesini istismar eder. Rastgele CSRF token dış siteden tahmin edilemeyeceği için isteği durdurur.</span></button>
+    <button class="quiz__opt">SQL Injection; savunma olarak <code>htmlspecialchars()</code> kullanılır<span class="why">Burada SQL sorgusuna müdahale yoktur; yetkili oturumun dış siteden tetiklenmesi söz konusudur.</span></button>
+    <button class="quiz__opt">CSS Cascading çakışması; savunma olarak <code>!important</code> eklenir<span class="why">CSS önceliği bir güvenlik saldırısı değildir.</span></button>
+  </div>
+</section>
+
+</article>

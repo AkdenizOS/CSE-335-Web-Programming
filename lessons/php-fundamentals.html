@@ -1,0 +1,70 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--final">Final</span>
+    <span class="src">Hafta 8–10 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a></span>
+  </div>
+  <h1>PHP Genel Bakış ve Temelleri</h1>
+  <p class="lead">Sunucu taraflı (server-side) PHP çalıştırma modeli, değişkenler, ilişkisel diziler, süper globaller (<code>$_GET</code>, <code>$_POST</code>) ve XSS'e karşı çıktı kaçırma.</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="server-side-php" data-min="4">
+  <h2>PHP Neden ve Nerede Çalışır?</h2>
+  <p><strong>PHP (PHP: Hypertext Preprocessor)</strong> sunucu tarafında (XAMPP içindeki Apache üzerinde) yorumlanan bir betik dilidir. Bir <code>.php</code> sayfası istendiğinde Apache dosyayı PHP yorumlayıcısına verir; PHP tüm <code>&lt;?php ... ?&gt;</code> bloklarını çalıştırır ve tarayıcıya <strong>yalnızca üretilen HTML/JSON metnini</strong> gönderir.</p>
+  <div class="box box--intuition"><span class="box__label">Sezgi · JavaScript ile Temel Fark</span>
+    <p>JavaScript tarayıcıda (kullanıcının bilgisayarında) çalışır — kullanıcı DevTools'u açıp tüm JS kodunu okuyabilir ve değiştirebilir. PHP ise sunucuda çalışır — veritabanı parolaları, fiyat hesaplamaları ve yetki kontrolleri asla istemciye sızmaz.</p>
+  </div>
+</section>
+
+<section class="lsec" id="syntax-and-arrays" data-min="5">
+  <h2>Sözdizimi, Değişkenler ve İlişkisel Diziler</h2>
+  <p>PHP'de tüm değişkenler <code>$</code> ile başlar, string birleştirme <code>+</code> değil <strong>nokta (<code>.</code>)</strong> operatörüyle yapılır ve diziler hem sayısal indeksli hem de anahtar-değer (<strong>associative array</strong>) yapısında olabilir:</p>
+  <pre><code>&lt;?php
+$fleet = [
+  ["brand" =&gt; "BMW",  "battery" =&gt; 88, "rating" =&gt; 4.8],
+  ["brand" =&gt; "Audi", "battery" =&gt; 62, "rating" =&gt; 4.5],
+];
+
+foreach ($fleet as $car) {
+  echo "&lt;li&gt;" . $car["brand"] . " — %" . $car["battery"] . "&lt;/li&gt;";
+}
+?&gt;</code></pre>
+  <div class="box box--trap"><span class="box__label">Tuzak · Tek Tırnak (<code>'...'</code>) vs. Çift Tırnak (<code>"..."</code>)</span>
+    <p>Çift tırnak içindeki değişkenler yorumlanır: <code>"Batarya: $battery%"</code> → <code>Batarya: 88%</code>. Tek tırnak içindeki ifadeler ise düz metin kalır: <code>'Batarya: $battery%'</code> → <code>Batarya: $battery%</code>. Ayrıca JavaScript'teki gibi <code>"10" + "20"</code> string birleştirmez; PHP'de <code>+</code> daima sayısal toplama yapar ($10 + 20 = 30$), birleştirme için <code>.</code> kullanılır (<code>"10" . "20"</code> → <code>"1020"</code>).</p>
+  </div>
+  <div class="quiz" id="cse335-w8-q1">
+    <p class="quiz__q">PHP'de <code>$a = "15"; $b = "25"; echo ($a . $b) . " / " . ($a + $b);</code> kodunun çıktısı nedir?</p>
+    <button class="quiz__opt" data-correct><code>1525 / 40</code><span class="why"><code>.</code> operatörü iki string'i uç uca ekler (<code>"1525"</code>), <code>+</code> operatörü ise sayıya dönüştürüp aritmetik toplama yapar ($15 + 25 = 40$).</span></button>
+    <button class="quiz__opt"><code>40 / 1525</code><span class="why">Tam tersi: PHP'de string birleştirme <code>.</code>, toplama <code>+</code> ile yapılır.</span></button>
+    <button class="quiz__opt"><code>1525 / 1525</code><span class="why">JavaScript'ten farklı olarak PHP'de <code>+</code> hiçbir zaman string birleştirmez.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="superglobals-and-forms" data-min="5">
+  <h2>Süper Globaller (<code>$_GET</code>, <code>$_POST</code>, <code>$_SERVER</code>) ve Çıktı Güvenliği</h2>
+  <p>Tarayıcıdan gelen veriler PHP'nin her kapsamından erişilebilen <strong>süper global (superglobal)</strong> ilişkisel dizilerine düşer:</p>
+  <ul>
+    <li><code>$_GET</code>: URL sorgu parametreleri (ör. <code>cars.php?brand=bmw&amp;min_star=4</code> → <code>$_GET['brand']</code>).</li>
+    <li><code>$_POST</code>: <code>method="POST"</code> ile gönderilen form verileri (ör. giriş e-postası ve şifresi).</li>
+    <li><code>$_SERVER['REQUEST_METHOD']</code>: İsteğin <code>"GET"</code> mi yoksa <code>"POST"</code> mu olduğunu söyler.</li>
+  </ul>
+  <div class="box box--rule"><span class="box__label">Kural · İki Altın Kural: Null Coalescing + <code>htmlspecialchars</code></span>
+    <pre><code>&lt;?php
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  $brand = trim($_POST["brand"] ?? "");
+  // Kullanıcı verisini HTML'e basarken daima kaçır (escape):
+  echo "Seçilen marka: " . htmlspecialchars($brand, ENT_QUOTES, "UTF-8");
+}
+?&gt;</code></pre>
+    <p><code>?? ""</code> operatörü alan gönderilmemişse uyarı (Undefined array key) alınmasını engeller; <code>htmlspecialchars()</code> ise <code>&lt;</code>, <code>&gt;</code>, <code>"</code>, <code>'</code> karakterlerini HTML varlıklarına çevirerek <strong>Reflected XSS</strong> saldırısını durdurur.</p>
+  </div>
+  <div class="quiz" id="cse335-w8-q2">
+    <p class="quiz__q">Bir arama sayfası <code>echo "Aranan: " . $_GET["q"];</code> şeklinde yazılmıştır. Saldırgan <code>?q=&lt;script&gt;...&lt;/script&gt;</code> bağlantısını başka bir kullanıcıya tıklatırsa hangi güvenlik açığı oluşur ve nasıl kapatılır?</p>
+    <button class="quiz__opt" data-correct>Reflected XSS açığı oluşur; çıktı <code>htmlspecialchars($_GET["q"] ?? "", ENT_QUOTES, "UTF-8")</code> ile kaçırılmalıdır<span class="why">Kaçırılmamış kullanıcı girdisi doğrudan HTML'e yazıldığında tarayıcı içindeki script etiketini çalıştırır.</span></button>
+    <button class="quiz__opt">SQL Injection oluşur; <code>$_POST</code>'a geçmek sorunu tamamen çözer<span class="why">Bu örnekte veritabanı sorgusu yok, HTML çıktısı var; üstelik <code>$_POST</code> verisi de XSS taşıyabilir.</span></button>
+    <button class="quiz__opt">Açık oluşmaz çünkü PHP sunucu tarafında çalışır<span class="why">PHP sunucuda çalışsa da ürettiği ham HTML tarayıcıda çalışır; kaçırılmayan etiketler tarayıcıda yürütülür.</span></button>
+  </div>
+</section>
+
+</article>

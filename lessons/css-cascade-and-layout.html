@@ -1,0 +1,110 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--vize">Vize</span>
+    <span class="src">Hafta 4 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/notes/week3-css-cascading.md" target="_blank" rel="noopener noreferrer">CSS Cascading Notu ↗</a></span>
+  </div>
+  <h1>CSS, Cascading Sırası, Specificity ve Yerleşim</h1>
+  <p class="lead">Hafta 3 notundaki CSS cascading öncelik hiyerarşisi, $(a, b, c)$ specificity hesabı, Box Model ve Flexbox/Grid ile duyarlı yerleşim.</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="cascading-order" data-min="4">
+  <h2>CSS Cascading Öncelik Sırası</h2>
+  <p>Aynı HTML öğesine birden fazla CSS kuralı aynı özellik (ör. <code>color</code>) için farklı değer verdiğinde tarayıcı rastgele seçim yapmaz. Hafta 3 ders notunda (<code>week3-css-cascading.md</code>) özetlenen <strong>Cascading Order</strong> en yüksek öncelikten en düşüğe şöyledir:</p>
+  <div class="box box--rule"><span class="box__label">Kural · 4 Basamaklı Cascading Hiyerarşisi</span>
+    <ol>
+      <li><strong><code>!important</code></strong> — Normal kuralların tamamını (inline dâhil) ezer.</li>
+      <li><strong>Inline style</strong> — HTML etiketinin kendi <code>style="..."</code> niteliği.</li>
+      <li><strong>External ve Internal style sheets</strong> — <code>&lt;head&gt;</code> içindeki <code>&lt;link rel="stylesheet"&gt;</code> ve <code>&lt;style&gt;</code> kuralları (kendi aralarında önce <em>specificity</em>, eşitse <em>son yazılan</em> kazanır).</li>
+      <li><strong>Browser default (User-Agent stylesheet)</strong> — Tarayıcının yerleşik varsayılan stilleri.</li>
+    </ol>
+  </div>
+  <div class="box box--trap"><span class="box__label">Tuzak · <code>!important</code> Bağımlılığı</span>
+    <p><code>!important</code> bir "nükleer düğme" gibidir: bir yere koyduğunda onu ezmek için başka bir <code>!important</code> yazmak zorunda kalırsın ve stil dosyası yönetilemez hâle gelir. Yalnızca istisnai yardımcı (utility) kurallar veya üçüncü parti kütüphane düzeltmeleri için kullan.</p>
+  </div>
+</section>
+
+<section class="lsec" id="specificity" data-min="5">
+  <h2>Specificity (Özgüllük) Hesabı: $(a, b, c)$ Üçlüsü</h2>
+  <p>İki kural da normal stylesheet içindeyse (ikisinde de <code>!important</code> ve inline yoksa) tarayıcı seçicilerin <strong>Specificity</strong> puanını üç bileşenli bir vektör $(a, b, c)$ olarak karşılaştırır:</p>
+  <ul>
+    <li>$a$: <strong>ID seçicilerinin</strong> sayısı (<code>#fleet-panel</code>)</li>
+    <li>$b$: <strong>Class</strong> (<code>.car-card</code>), <strong>attribute</strong> (<code>[data-busy="true"]</code>) ve <strong>pseudo-class</strong> (<code>:hover</code>) sayısı</li>
+    <li>$c$: <strong>Element / tag</strong> (<code>div</code>, <code>p</code>) ve <strong>pseudo-element</strong> (<code>::after</code>) sayısı</li>
+  </ul>
+  <p>Karşılaştırma <strong>sözlük sırasıyla (lexicographical)</strong> yapılır: önce $a$, eşitse $b$, o da eşitse $c$. Yani $(1, 0, 0) &gt; (0, 99, 99)$ her zaman doğrudur — 100 tane class tek bir ID'yi geçemez! Tüm $(a, b, c)$ eşitse CSS dosyasında <strong>en son yazılan</strong> kural kazanır.</p>
+  <div id="cascade-stepper"></div>
+  <div class="quiz" id="cse335-w3-q1">
+    <p class="quiz__q">Aşağıdaki iki kural aynı <code>&lt;p id="status" class="badge active"&gt;</code> öğesini hedefliyor. Hangisi uygulanır?<br>
+    Kural 1: <code>#status { color: teal; }</code><br>
+    Kural 2: <code>body main section p.badge.active { color: crimson; }</code></p>
+    <button class="quiz__opt" data-correct>Kural 1 (<code>teal</code>), çünkü specificity değerleri $(1, 0, 0) &gt; (0, 2, 4)$<span class="why">Tek bir ID seçicisi ($a=1$), 2 class ve 4 element seçicisinden ($a=0$) daima daha yüksek özgüllüğe sahiptir.</span></button>
+    <button class="quiz__opt">Kural 2 (<code>crimson</code>), çünkü toplam 6 parça içeriyor ve daha aşağıda yazılmış<span class="why">Bileşenler toplanmaz ($1 \neq 2+4$); sözlük sırasıyla önce $a$, sonra $b$, sonra $c$ karşılaştırılır.</span></button>
+    <button class="quiz__opt">İki renk karışır<span class="why">CSS aynı özellik için tek bir kazanan değer seçer; renkleri karıştırmaz.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="box-model-layout" data-min="6">
+  <h2>Box Model, <code>box-sizing</code> ve Flexbox / Grid</h2>
+  <p>CSS her HTML öğesini içten dışa dört katmanlı bir kutu olarak çizer: <strong>Content → Padding → Border → Margin</strong>.</p>
+  <div class="box box--rule"><span class="box__label">Kural · <code>content-box</code> vs. <code>border-box</code></span>
+    <p>Varsayılan <code>box-sizing: content-box</code> modunda bir kutunun ekranda kapladığı gerçek genişlik şudur:</p>
+    $$W_{\text{toplam}} = W_{\text{content}} + 2 \cdot \text{padding} + 2 \cdot \text{border}$$
+    <p>Örneğin <code>width: 300px; padding: 16px; border: 2px solid;</code> kutusu $300 + 32 + 4 = 336\text{ px}$ kaplar ve yan yana 3 kart sığmayıp taşar. <code>box-sizing: border-box</code> kullanıldığında ise <code>width: 300px</code> değeri padding ve border'ı <strong>içine alır</strong> ($W_{\text{toplam}} = 300\text{ px}$).</p>
+  </div>
+  <div class="box box--intuition"><span class="box__label">Sezgi · Flexbox mı, Grid mi?</span>
+    <ul>
+      <li><strong>Flexbox (<code>display: flex</code>):</strong> <strong>Tek boyutlu</strong> (tek satır veya tek sütun) hizalama için idealdir — ör. üst menü çubuğu (navbar), kart içindeki buton satırı.</li>
+      <li><strong>CSS Grid (<code>display: grid</code>):</strong> <strong>İki boyutlu</strong> (satır + sütun birlikte) ızgara yerleşimleri için idealdir — ör. Car Fleet yönetim panelindeki 3 sütunlu araç kartı galerisi: <code>grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));</code>.</li>
+    </ul>
+  </div>
+  <div class="quiz" id="cse335-w3-q2">
+    <p class="quiz__q"><code>box-sizing: content-box</code> (varsayılan) ayarlı bir kartta <code>width: 200px</code>, <code>padding: 15px</code> ve <code>border: 5px solid</code> tanımlanmıştır. Kartın margin hariç toplam görünür genişliği kaç pikseldir?</p>
+    <button class="quiz__opt" data-correct>$240\text{ px}$ ($200 + 2 \times 15 + 2 \times 5$)<span class="why">Sol ve sağ padding ($30\text{ px}$) ile sol ve sağ border ($10\text{ px}$) içerik genişliğine ($200\text{ px}$) eklenir.</span></button>
+    <button class="quiz__opt">$200\text{ px}$<span class="why">$200\text{ px}$ yalnızca <code>box-sizing: border-box</code> seçildiğinde toplam genişlik olur.</span></button>
+    <button class="quiz__opt">$220\text{ px}$ ($200 + 15 + 5$)<span class="why">Padding ve border kutunun hem sol hem sağ kenarına uygulandığı için 2 ile çarpılmalıdır.</span></button>
+  </div>
+</section>
+
+</article>
+<script>
+(function(){
+  const rules = [
+    { id: "r1", label: "Browser default", selector: "p (User-Agent)", spec: "(0, 0, 1)", val: "black", tier: 4 },
+    { id: "r2", label: "External CSS", selector: ".fleet p.status", spec: "(0, 2, 1)", val: "slate", tier: 3 },
+    { id: "r3", label: "Internal <style>", selector: "#car-card p", spec: "(1, 0, 1)", val: "teal", tier: 3 },
+    { id: "r4", label: "Inline style", selector: 'style="color: orange"', spec: "inline", val: "orange", tier: 2 },
+    { id: "r5", label: "External !important", selector: "p.status { ... !important }", spec: "!important", val: "crimson", tier: 1 }
+  ];
+  const frames = [
+    { activeIds: ["r1"], winner: "r1", caption: "<strong>1. Başlangıç (Browser Default):</strong> Hiç CSS yazılmamışsa tarayıcı varsayılan rengi (<code>black</code>) uygular." },
+    { activeIds: ["r1", "r2"], winner: "r2", caption: "<strong>2. Harici Stil Geldi:</strong> <code>.fleet p.status</code> $(0,2,1)$ tarayıcı varsayılanını ezer → <strong>slate</strong>." },
+    { activeIds: ["r1", "r2", "r3"], winner: "r3", caption: "<strong>3. Specificity Yarışı:</strong> <code>#car-card p</code> $(1,0,1) &gt; (0,2,1)$ olduğu için harici kuralı ezer → <strong>teal</strong>." },
+    { activeIds: ["r1", "r2", "r3", "r4"], winner: "r4", caption: "<strong>4. Inline Style Eklendi:</strong> Etiket içi <code>style</code> niteliği, ne kadar ID olursa olsun normal stylesheet kurallarının önüne geçer → <strong>orange</strong>." },
+    { activeIds: ["r1", "r2", "r3", "r4", "r5"], winner: "r5", caption: "<strong>5. <code>!important</code> Devrede:</strong> Düşük specificity'ye sahip olsa bile <code>!important</code> inline stili dahi ezer → <strong>crimson</strong>. (Hafta 3 notundaki 1→2→3→4 sırası!)" }
+  ];
+  const el = document.getElementById("cascade-stepper");
+  if (el && window.Lab) {
+    Lab.stepper(el, {
+      title: "CSS Cascading & Specificity Çözümleyici",
+      frames,
+      render(f, idx, stage) {
+        const rows = rules.map(r => {
+          const present = f.activeIds.includes(r.id);
+          const win = f.winner === r.id;
+          const opacity = present ? "1" : ".35";
+          const border = win ? "var(--ok)" : "var(--border-strong)";
+          const bg = win ? "var(--ok-bg)" : "var(--paper)";
+          const badge = win ? '<strong style="color:var(--ok)">KAZANAN ✓</strong>' : (present ? '<span style="color:var(--fg-subtle)">ezildi</span>' : '<span style="color:var(--fg-subtle)">henüz yok</span>');
+          return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border:2px solid ${border};border-radius:8px;background:${bg};opacity:${opacity};margin-bottom:6px;color:var(--fg)">
+            <span><strong>${r.tier}. ${r.label}</strong> · <code>${r.selector}</code></span>
+            <span><code>${r.spec}</code> → <strong>${r.val}</strong> · ${badge}</span>
+          </div>`;
+        }).join("");
+        stage.innerHTML = `<div style="padding:4px 0">${rows}</div>`;
+      }
+    });
+  }
+})();
+</script>

@@ -1,0 +1,166 @@
+{
+ "$schema": "https://raw.githubusercontent.com/AkdenizOS/.github/main/schemas/course.schema.json",
+ "version": 2,
+ "code": "CSE 335",
+ "slug": "cse-335",
+ "repo": "CSE-335-Web-Programming",
+ "title": "Web Programming",
+ "program": "cse",
+ "year": 3,
+ "lead": "Client-Server mimarisi, XAMPP/Apache, HTML5, CSS cascading, JavaScript DOM, PHP, veritabanı kimlik doğrulama (PDO/JDBC) ve CodeIgniter MVC.",
+ "start": {
+  "title": "İlk dersten başla",
+  "page": "?konu=web-architecture-and-xampp"
+ },
+ "questions": "exams/questions.json",
+ "parts": [
+  {
+   "id": "istemci-tarafi-temeller",
+   "title": "Web temelleri, HTML5, CSS ve JavaScript",
+   "note": "Client-Server, XAMPP, proje planlama, dosya yolları, CSS cascading ve DOM",
+   "exam": "vize",
+   "items": [
+    {
+     "kind": "lesson",
+     "slug": "web-architecture-and-xampp",
+     "file": "lessons/web-architecture-and-xampp.html",
+     "title": "Web Mimarisi, İstemci-Sunucu ve XAMPP",
+     "lecture": "W1",
+     "min": 14,
+     "desc": "HTTP istek-yanıt döngüsü, Apache/XAMPP yerel sunucusu ve Car Fleet proje gereksinim analizi."
+    },
+    {
+     "kind": "lesson",
+     "slug": "html5-and-paths",
+     "file": "lessons/html5-and-paths.html",
+     "title": "HTML5 Yapısı, Formlar ve Dosya Yolları",
+     "lecture": "W2–W3",
+     "min": 14,
+     "desc": "Semantik HTML5 etiketleri, göreli (relative) dosya yolu kuralları ve etkileşimli formlar."
+    },
+    {
+     "kind": "lesson",
+     "slug": "css-cascade-and-layout",
+     "file": "lessons/css-cascade-and-layout.html",
+     "title": "CSS, Cascading Sırası, Specificity ve Yerleşim",
+     "lecture": "W4",
+     "min": 15,
+     "desc": "!important, inline, stylesheet ve tarayıcı önceliği, (a,b,c) specificity hesabı ve Flexbox/Grid."
+    },
+    {
+     "kind": "lesson",
+     "slug": "javascript-and-dom",
+     "file": "lessons/javascript-and-dom.html",
+     "title": "JavaScript Temelleri ve DOM Manipülasyonu",
+     "lecture": "W5–W6",
+     "min": 16,
+     "desc": "let/const, diziler, Week 4 cars.forEach canlı DOM döngüsü, olaylar ve XSS önlemi."
+    }
+   ]
+  },
+  {
+   "id": "sunucu-tarafi-php-codeigniter",
+   "title": "PHP, Veritabanları ve CodeIgniter MVC",
+   "note": "Sunucu taraflı PHP, PDO/JDBC, güvenli login, session/cookie ve CodeIgniter",
+   "exam": "final",
+   "items": [
+    {
+     "kind": "lesson",
+     "slug": "php-fundamentals",
+     "file": "lessons/php-fundamentals.html",
+     "title": "PHP Genel Bakış ve Temelleri",
+     "lecture": "W8–W10",
+     "min": 14,
+     "desc": "Sunucu taraflı çalıştırma, değişkenler, ilişkisel diziler, $_GET/$_POST ve htmlspecialchars."
+    },
+    {
+     "kind": "lesson",
+     "slug": "php-databases-and-auth",
+     "file": "lessons/php-databases-and-auth.html",
+     "title": "PHP, Veritabanları, JDBC ve Kimlik Doğrulama",
+     "lecture": "W11",
+     "min": 16,
+     "desc": "PDO/MySQLi ve JDBC, SQL Injection, Prepared Statements ve save-to-db auth tablosu."
+    },
+    {
+     "kind": "lesson",
+     "slug": "php-advanced-state-security",
+     "file": "lessons/php-advanced-state-security.html",
+     "title": "PHP Gelişmiş Konular: Session, Cookie ve Güvenlik",
+     "lecture": "W12",
+     "min": 14,
+     "desc": "Durumsuz HTTP üzerinde Session/Cookie yönetimi, rol kontrolü, JSON API ve XSS/CSRF."
+    },
+    {
+     "kind": "lesson",
+     "slug": "codeigniter-mvc",
+     "file": "lessons/codeigniter-mvc.html",
+     "title": "PHP — CodeIgniter Framework ve MVC Mimarisi",
+     "lecture": "W13–W14",
+     "min": 15,
+     "desc": "Front Controller, Routing, Controller-Model-View ayrımı ve Car Fleet MVC tasarımı."
+    }
+   ]
+  },
+  {
+   "id": "soru-bankasi",
+   "title": "Alıştırma soruları",
+   "note": "Hafta 1–14 kavram kontrol soru bankası (her ders için 2 soru)",
+   "items": [
+    {
+     "kind": "questions",
+     "title": "Alıştırma soru bankası (16 soru)",
+     "hash": "alistirma",
+     "count": 16
+    },
+    {
+     "kind": "questions",
+     "title": "Tüm soru bankası & sınav arşivi"
+    }
+   ]
+  }
+ ],
+ "resources": [
+  {
+   "group": "Resmi Ders Bilgi Paketi",
+   "title": "Akdeniz Üniversitesi Ders Bilgi Formu (CSE 236 / CSE 335 Syllabus PDF)",
+   "file": "resources/syllabus/cse-236-web-programming-syllabus.pdf"
+  },
+  {
+   "group": "Ders Notları",
+   "title": "Hafta 1 — Proje Adımları (Requirement Analysis & UI Design)",
+   "file": "resources/notes/week1-project-steps.md"
+  },
+  {
+   "group": "Ders Notları",
+   "title": "Hafta 1 — XAMPP & Apache Sunucusu",
+   "file": "resources/notes/week1-xampp-server.md"
+  },
+  {
+   "group": "Ders Notları",
+   "title": "Hafta 2 — Göreli Dosya Yolları (Relative Paths)",
+   "file": "resources/notes/week2-file-paths.md"
+  },
+  {
+   "group": "Ders Notları",
+   "title": "Hafta 3 — CSS Cascading Öncelik Sırası",
+   "file": "resources/notes/week3-css-cascading.md"
+  },
+  {
+   "group": "Ders Notları",
+   "title": "Veritabanı & Kimlik Doğrulama Notu (save-to-db)",
+   "file": "resources/notes/save-to-db-auth.md"
+  },
+  {
+   "group": "Kod Örnekleri",
+   "title": "Hafta 4 — JavaScript forEach ile Dinamik <select> Örneği (HTML)",
+   "file": "resources/code/week4-cars-select.html"
+  }
+ ],
+ "assignments": [
+  {
+   "title": "Dönem Projesi Gereksinimleri — Car Fleet Software (requirements.txt)",
+   "file": "assignments/car-fleet-project/requirements.txt"
+  }
+ ]
+}

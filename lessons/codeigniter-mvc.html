@@ -1,0 +1,110 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--final">Final</span>
+    <span class="src">Hafta 13–14 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/assignments/car-fleet-project/requirements.txt" target="_blank" rel="noopener noreferrer">Car Fleet Proje Gereksinimleri ↗</a></span>
+  </div>
+  <h1>PHP — CodeIgniter Framework ve MVC Mimarisi</h1>
+  <p class="lead">Spagetti PHP'den düzenli MVC (Model-View-Controller) mimarisine geçiş, CodeIgniter yönlendirme (routing), Query Builder ve Car Fleet uygulamasının katmanlı tasarımı.</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="why-mvc" data-min="4">
+  <h2>Neden Framework ve MVC (Model-View-Controller)?</h2>
+  <p>Küçük bir örnekte tek <code>.php</code> dosyasına SQL sorgusu, oturum kontrolü, iş mantığı ve HTML koymak kolay görünür. Ama Car Fleet Software gibi $16$ gereksinimli (Admin + User, ödeme, harita, rota, puanlama) bir projede tüm kodun tek dosyada karışması ("spaghetti code") bakımı ve takım çalışmasını kilitler.</p>
+  <div class="box box--rule"><span class="box__label">Kural · MVC Sorumluluk Ayrımı (Separation of Concerns)</span>
+    <ul>
+      <li><strong>Model (<code>app/Models/CarModel.php</code>):</strong> Veri ve veritabanı katmanı. Tablo şeması, filtreleme sorguları (Query Builder), iş kuralları buradadır. HTML bilmez.</li>
+      <li><strong>View (<code>app/Views/cars/list.php</code>):</strong> Sunum katmanı. Controller'ın gönderdiği veriyi temiz HTML şablonuna döker. Doğrudan SQL çalıştırmaz.</li>
+      <li><strong>Controller (<code>app/Controllers/Cars.php</code>):</strong> Trafik polisi. Gelen HTTP isteğini alır, giriş/yetki ve form doğrulaması yapar, Model'den veriyi ister ve uygun View'ı (veya JSON yanıtını) döndürür.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="lsec" id="ci-lifecycle-stepper" data-min="6">
+  <h2>Canlı İzleme: CodeIgniter İstek Yaşam Döngüsü</h2>
+  <p>CodeIgniter'da tüm URL istekleri tek bir giriş kapısından (<strong>Front Controller</strong> — <code>public/index.php</code>) geçer. Bir yöneticinin <code>GET /cars/filter?brand=BMW&amp;min_star=4</code> isteği gönderdiğinde akışın nasıl ilerlediğini adım adım izle:</p>
+  <div id="mvc-stepper"></div>
+  <div class="box box--example"><span class="box__label">Kod Örneği · CodeIgniter 4 ile Car Fleet Filtreleme</span>
+    <pre><code>// app/Config/Routes.php
+$routes-&gt;get('cars/filter', 'Cars::filter');
+
+// app/Controllers/Cars.php
+class Cars extends BaseController {
+  public function filter() {
+    $brand   = $this-&gt;request-&gt;getGet('brand');
+    $minStar = (float) ($this-&gt;request-&gt;getGet('min_star') ?? 0);
+    $cars    = model('CarModel')-&gt;findByBrandAndRating($brand, $minStar);
+    return view('cars/list', ['cars' =&gt; $cars]);
+  }
+}
+
+// app/Models/CarModel.php
+class CarModel extends Model {
+  protected $table = 'cars';
+  public function findByBrandAndRating(?string $brand, float $minStar): array {
+    $builder = $this-&gt;where('rating &gt;=', $minStar);
+    if ($brand) { $builder-&gt;where('brand', $brand); }
+    return $builder-&gt;findAll(); // Otomatik parametre bağlama (SQLi korumalı!)
+  }
+}</code></pre>
+  </div>
+  <div class="quiz" id="cse335-w13-q1">
+    <p class="quiz__q">CodeIgniter MVC projesinde bir geliştirici <code>app/Views/cars/list.php</code> dosyasının içine doğrudan <code>new PDO(...)</code> ve <code>SELECT * FROM cars</code> sorgusu yazıyor. Bu tasarım neden hatalıdır?</p>
+    <button class="quiz__opt" data-correct>View katmanı yalnızca sunumdan sorumludur; veritabanı erişimi Model katmanında kapsüllenmelidir<span class="why">View içine SQL koymak MVC'nin sorumluluk ayrımını (Separation of Concerns) bozar, kod tekrarını artırır ve test edilebilirliği yok eder.</span></button>
+    <button class="quiz__opt">View dosyalarında PHP etiketleri hiç çalışmaz<span class="why">View dosyaları <code>.php</code> şablonlarıdır (<code>esc($car['brand'])</code> gibi güvenli çıktı kodu içerir); sorun sözdizimi değil mimari sorumluluktur.</span></button>
+    <button class="quiz__opt">Model katmanı yalnızca CSS dosyalarını tutar<span class="why">CSS statik varlık olarak <code>public/</code> altında durur; Model veri ve veritabanı katmanıdır.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="ci-helpers-security" data-min="5">
+  <h2>CodeIgniter'da Doğrulama, Güvenlik ve Katmanlar</h2>
+  <p>CodeIgniter, önceki haftalarda elle kurduğumuz güvenlik ve altyapı kurallarını yerleşik araçlarla standartlaştırır:</p>
+  <ul>
+    <li><strong>Query Builder:</strong> <code>$this-&gt;where('brand', $brand)</code> çağrısı arka planda değerleri otomatik olarak güvenli bağlar (SQL Injection koruması).</li>
+    <li><strong>Form Validation:</strong> Kayıt, giriş ve araç kiralama formlarında kurallar tek yerde tanımlanır: <code>'email' =&gt; 'required|valid_email'</code>, <code>'password' =&gt; 'required|min_length[8]'</code>.</li>
+    <li><strong>Çıktı Kaçırma (<code>esc()</code>) ve CSRF Filtresi:</strong> View içinde <code>&lt;?= esc($car['brand']) ?&gt;</code> XSS'i önler; <code>csrf_field()</code> her POST formuna gizli token ekler.</li>
+    <li><strong>Filters (Middleware):</strong> <code>AuthFilter</code> ile <code>/admin/*</code> rotalarının tamamı tek bir yerden oturum ve rol kontrolüne bağlanır (her Controller metoduna aynı <code>if</code> bloğunu kopyalamaya gerek kalmaz).</li>
+  </ul>
+  <div class="box box--trap"><span class="box__label">Tuzak · "Fat Controller" (Şişkin Controller)</span>
+    <p>Tüm iş mantığını, SQL sorgularını ve hesaplamaları (ör. elektrik maliyeti ve gelir istatistiklerini) Controller içine yığmak "Fat Controller" anti-desenidir. Kural: <strong>Thin Controller, Rich Model</strong> — Controller kısa koordinasyon kodu içerir, veri/hesaplama kuralları Model veya servis katmanına taşınır.</p>
+  </div>
+  <div class="quiz" id="cse335-w13-q2">
+    <p class="quiz__q">Car Fleet uygulamasında <code>/admin/cars</code>, <code>/admin/users</code> ve <code>/admin/stats</code> rotalarının hepsinde yöneticinin giriş yapmış olup olmadığını tekrar kod yazmadan tek noktadan denetlemek için CodeIgniter'da en uygun yapı hangisidir?</p>
+    <button class="quiz__opt" data-correct>Route Filter / Middleware (ör. <code>admin/*</code> rotalarına bağlı <code>AdminAuthFilter</code>)<span class="why">Filter, istek Controller'a ulaşmadan önce çalışır; tek kural tüm admin rotalarını korur ve bir sayfada kontrol unutma riskini ortadan kaldırır.</span></button>
+    <button class="quiz__opt">Her HTML View dosyasının sonuna JavaScript <code>alert()</code> eklemek<span class="why">İstemci tarafı JS yetkilendirme sağlamaz; erişim denetimi mutlaka sunucuda ve yanıt üretilmeden önce yapılmalıdır.</span></button>
+    <button class="quiz__opt">Tüm admin sayfalarını tek bir <code>robots.txt</code> dosyasına yazmak<span class="why"><code>robots.txt</code> yalnızca arama motorlarına nezaket tavsiyesidir, erişim kontrolü değildir.</span></button>
+  </div>
+</section>
+
+</article>
+<script>
+(function(){
+  const stages = ["index.php", "Router", "Filter", "Controller", "Model + DB", "View"];
+  const frames = [
+    { at: 0, badge: "GET /cars/filter?brand=BMW&min_star=4", caption: "<strong>1. Front Controller:</strong> Tüm HTTP istekleri önce <code>public/index.php</code> giriş noktasına gelir; CodeIgniter çekirdeği başlatılır." },
+    { at: 1, badge: "Routes.php → Cars::filter", caption: "<strong>2. Routing:</strong> URL kurallarına bakılır ve <code>/cars/filter</code> yolu <code>Cars</code> Controller'ının <code>filter()</code> metoduna eşlenir." },
+    { at: 2, badge: "AdminAuthFilter → Oturum OK ✓", caption: "<strong>3. Route Filter:</strong> Controller çalışmadan önce oturum ve yetki filtresi (<code>$_SESSION['role'] === 'admin'</code>) doğrulanır." },
+    { at: 3, badge: "$brand='BMW', $minStar=4.0", caption: "<strong>4. Controller:</strong> <code>Cars::filter()</code> sorgu parametrelerini okur, doğrular ve veri çekme görevini <code>CarModel</code>'e devreder." },
+    { at: 4, badge: "Query Builder → 3 BMW aracı (≥4★)", caption: "<strong>5. Model + Veritabanı:</strong> <code>CarModel</code> güvenli Query Builder ile parametreli SQL çalıştırır ve araç listesini dizi olarak Controller'a döner." },
+    { at: 5, badge: "view('cars/list', ['cars' => $cars]) → 200 OK", caption: "<strong>6. View &amp; Yanıt:</strong> <code>cars/list.php</code> şablonu verileri <code>esc()</code> ile güvenli HTML kartlarına dönüştürür ve tarayıcıya <code>200 OK</code> yanıtı gider." }
+  ];
+  const el = document.getElementById("mvc-stepper");
+  if (el && window.Lab) {
+    Lab.stepper(el, {
+      title: "CodeIgniter MVC İstek Yaşam Döngüsü (Car Fleet Filtreleme)",
+      frames,
+      render(f, idx, stage) {
+        const boxes = stages.map((s, i) => {
+          const on = i === f.at;
+          const border = on ? "var(--violet)" : "var(--border-strong)";
+          const bg = on ? "var(--violet-bg)" : "var(--paper)";
+          return `<div style="padding:8px 12px;border:2px solid ${border};border-radius:10px;background:${bg};font-weight:${on ? 700 : 500};color:var(--fg);font-size:.9rem">${s}</div>`;
+        }).join('<span style="color:var(--fg-subtle);font-weight:700">→</span>');
+        stage.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 2px">${boxes}</div>
+          <div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--stone-050);border:1px solid var(--border-strong);font-size:.9rem;color:var(--fg)"><strong>İşlem:</strong> <code>${f.badge}</code></div>`;
+      }
+    });
+  }
+})();
+</script>

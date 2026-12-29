@@ -1,0 +1,102 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--vize">Vize</span>
+    <span class="src">Hafta 2–3 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/notes/week2-file-paths.md" target="_blank" rel="noopener noreferrer">Dosya Yolları Notu ↗</a></span>
+  </div>
+  <h1>HTML5 Yapısı, Formlar ve Dosya Yolları</h1>
+  <p class="lead">Semantik HTML5 belge iskeleti, göreli (relative) ve mutlak (absolute) dosya yolları, erişilebilir formlar ve istemci tarafı doğrulama.</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="semantic-html5" data-min="4">
+  <h2>Semantik HTML5 Belge İskeleti</h2>
+  <p>HTML5 yalnızca ekrana yazı basmak için değil, belgenin <strong>anlamını (semantics)</strong> makinelere, ekran okuyuculara ve arama motorlarına tarif etmek için vardır. Her şeyi <code>&lt;div&gt;</code> içine gömmek ("div soup") yerine anlamlı etiketler kullanılır:</p>
+  <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="tr"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+  &lt;title&gt;Car Fleet — Araç Listesi&lt;/title&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;./css/style.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;header&gt;&lt;nav&gt;...&lt;/nav&gt;&lt;/header&gt;
+  &lt;main&gt;
+    &lt;section&gt;
+      &lt;article&gt;...&lt;/article&gt;
+    &lt;/section&gt;
+  &lt;/main&gt;
+  &lt;footer&gt;...&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  <div class="box box--rule"><span class="box__label">Kural · Blok (Block) vs. Satır İçi (Inline) Öğeler</span>
+    <ul>
+      <li><strong>Blok öğeler</strong> (<code>&lt;header&gt;</code>, <code>&lt;section&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;div&gt;</code>, <code>&lt;ul&gt;</code>, <code>&lt;form&gt;</code>): Yeni satırdan başlar, varsayılan olarak tüm genişliği kaplar.</li>
+      <li><strong>Satır içi öğeler</strong> (<code>&lt;a&gt;</code>, <code>&lt;span&gt;</code>, <code>&lt;strong&gt;</code>, <code>&lt;label&gt;</code>, <code>&lt;img&gt;</code>): Yalnızca içeriği kadar yer kaplar, satır içinde akar.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="lsec" id="relative-paths" data-min="4">
+  <h2>Dosya Yolları: Neden Göreli (Relative) Yol Kullanılır?</h2>
+  <p>Hafta 2 ders notunun (<code>week2-file-paths.md</code>) tek ama kritik bir kuralı vardır: <em>"It is best practice to use relative file paths (if possible)."</em></p>
+  <div class="box box--example"><span class="box__label">Örnek · Klasör Ağacında Yol Çözümleme</span>
+    <p>Proje klasör yapımızın şöyle olduğunu düşünelim:</p>
+    <pre><code>car-fleet/
+├── index.html
+├── assets/
+│   └── logo.png
+└── pages/
+    └── login.html</code></pre>
+    <ul>
+      <li><code>index.html</code> içinden logoya: <code>src=&quot;assets/logo.png&quot;</code> veya <code>src=&quot;./assets/logo.png&quot;</code> (aynı dizinden aşağı in).</li>
+      <li><code>pages/login.html</code> içinden logoya: <code>src=&quot;../assets/logo.png&quot;</code> (<code>..</code> bir üst dizine çıkar, sonra <code>assets/</code> içine girer).</li>
+      <li><strong>Kök-göreli (Root-relative):</strong> <code>src=&quot;/assets/logo.png&quot;</code> — alan adının köküne göre çözer (sunucu alt klasördeyse dikkat ister).</li>
+      <li><strong>Mutlak (Absolute):</strong> <code>https://cdn.example.com/logo.png</code> (dış kaynaklar için geçerli), ama <code>C:\xampp\htdocs\car-fleet\assets\logo.png</code> yerel disk yolu <strong>asla</strong> HTML içinde yazılmaz!</li>
+    </ul>
+  </div>
+  <div class="box box--trap"><span class="box__label">Tuzak · Büyük/Küçük Harf Duyarlılığı</span>
+    <p>Windows ve varsayılan macOS dosya sistemleri <code>Logo.png</code> ile <code>logo.png</code> arasındaki farkı tolere edebilir; ama canlıya aldığın <strong>Linux</strong> web sunucusu büyük/küçük harfe duyarlıdır (case-sensitive) ve <code>404 Not Found</code> verir! Dosya adlarını daima küçük harf ve <code>kebab-case</code> tut.</p>
+  </div>
+  <div class="quiz" id="cse335-w2-q1">
+    <p class="quiz__q">Yukarıdaki klasör yapısında <code>pages/login.html</code> sayfasından <code>index.html</code> ana sayfasına dönen en doğru göreli bağlantı hangisidir?</p>
+    <button class="quiz__opt" data-correct><code>&lt;a href=&quot;../index.html&quot;&gt;Ana Sayfa&lt;/a&gt;</code><span class="why"><code>login.html</code> bir alt klasör olan <code>pages/</code> içindedir; <code>../</code> bir üst klasöre çıkar ve <code>index.html</code>'e ulaşır.</span></button>
+    <button class="quiz__opt"><code>&lt;a href=&quot;./index.html&quot;&gt;Ana Sayfa&lt;/a&gt;</code><span class="why"><code>./index.html</code> dosyayı <code>pages/index.html</code> içinde arar ve 404 verir.</span></button>
+    <button class="quiz__opt"><code>&lt;a href=&quot;C:/xampp/htdocs/car-fleet/index.html&quot;&gt;Ana Sayfa&lt;/a&gt;</code><span class="why">Yerel disk yolu tarayıcı güvenliği nedeniyle engellenir ve başka hiçbir bilgisayarda/sunucuda çalışmaz.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="html5-forms" data-min="6">
+  <h2>HTML5 Formları: <code>name</code> vs. <code>id</code> ve Doğrulama</h2>
+  <p>Car Fleet projesinde hem yönetici hem kullanıcı girişi, kayıt, araç kiralama ve puanlama HTML5 formlarıyla başlar:</p>
+  <pre><code>&lt;form action="login.php" method="POST"&gt;
+  &lt;label for="user-email"&gt;E-posta&lt;/label&gt;
+  &lt;input id="user-email" name="email" type="email" required placeholder="ad@akdeniz.edu.tr"&gt;
+
+  &lt;label for="user-pass"&gt;Şifre&lt;/label&gt;
+  &lt;input id="user-pass" name="password" type="password" minlength="8" required&gt;
+
+  &lt;label for="car-brand"&gt;Marka&lt;/label&gt;
+  &lt;select id="car-brand" name="brand"&gt;
+    &lt;option value="bmw"&gt;BMW&lt;/option&gt;
+    &lt;option value="audi"&gt;AUDI&lt;/option&gt;
+  &lt;/select&gt;
+
+  &lt;button type="submit"&gt;Giriş Yap&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+  <div class="box box--intuition"><span class="box__label">Sezgi · <code>id</code> Tarayıcı İçindir, <code>name</code> Sunucu İçindir</span>
+    <p><code>&lt;label for="user-email"&gt;</code> etiketi <code>id="user-email"</code> ile eşleşir (etikete tıklayınca kutuya odaklanır ve ekran okuyucu bunu okur). Ancak form sunucuya gönderildiğinde PHP'nin <code>$_POST['email']</code> olarak gördüğü anahtar <code>id</code> değil <strong><code>name="email"</code></strong> niteliğidir! <code>name</code> unutulursa o alan sunucuya hiç gitmez.</p>
+  </div>
+  <div class="box box--trap"><span class="box__label">Tuzak · HTML5 Doğrulaması Güvenlik Değildir</span>
+    <p><code>required</code>, <code>type="email"</code> ve <code>minlength="8"</code> yalnızca kullanıcı deneyimi (UX) içindir. Herhangi biri tarayıcı DevTools ile <code>required</code> niteliğini silebilir veya <code>curl</code> ile doğrudan POST atabilir. Bu yüzden her kural <strong>sunucu tarafında (PHP)</strong> mutlaka tekrar doğrulanmalıdır.</p>
+  </div>
+  <div class="quiz" id="cse335-w2-q2">
+    <p class="quiz__q">Bir formda <code>&lt;input id="brandSelect" type="text"&gt;</code> yazıp <code>name</code> niteliğini eklemeyi unutursak form gönderildiğinde ne olur?</p>
+    <button class="quiz__opt" data-correct>O kutudaki değer HTTP form verisine hiç eklenmez; PHP tarafında <code>$_POST</code> içinde görünmez<span class="why">Tarayıcı yalnızca <code>name</code> niteliği olan (ve <code>disabled</code> olmayan) form kontrollerini sunucuya gönderir.</span></button>
+    <button class="quiz__opt">Tarayıcı otomatik olarak <code>id</code> değerini <code>$_POST['brandSelect']</code> olarak yollar<span class="why"><code>id</code> yalnızca DOM, CSS ve <code>&lt;label for&gt;</code> eşlemesi içindir; HTTP form yükünde kullanılmaz.</span></button>
+    <button class="quiz__opt">Form hiç gönderilemez ve tarayıcı hata ekranı açar<span class="why">Form diğer alanlarla birlikte gönderilir; yalnızca <code>name</code> olmayan alan sessizce atlanır.</span></button>
+  </div>
+</section>
+
+</article>

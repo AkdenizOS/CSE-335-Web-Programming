@@ -1,0 +1,128 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--vize">Vize</span>
+    <span class="src">Hafta 5–6 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/code/week4-cars-select.html" target="_blank" rel="noopener noreferrer">Hafta 4 Kod Örneği (HTML) ↗</a></span>
+  </div>
+  <h1>JavaScript Temelleri ve DOM Manipülasyonu</h1>
+  <p class="lead">Modern JavaScript (<code>const</code>/<code>let</code>, diziler, arrow fonksiyonlar), DOM ağacı ve depodaki gerçek <code>cars.forEach</code> kodunun canlı adım adım yürütülmesi.</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="js-basics" data-min="4">
+  <h2>Değişkenler, Eşitlik ve Dizi Metotları</h2>
+  <p>JavaScript, sayfa tarayıcıya yüklendikten sonra <strong>istemci tarafında</strong> çalışarak sayfa yenilenmeden etkileşim kurmamızı sağlar (ör. Car Fleet panelinde marka filtresi seçildiğinde listeyi anında daraltmak).</p>
+  <div class="box box--rule"><span class="box__label">Kural · <code>const</code>, <code>let</code> ve <code>===</code></span>
+    <ul>
+      <li><strong><code>const</code>:</strong> Yeniden atama yapılmayacak bağlar için varsayılan tercihtir (ancak <code>const cars = [...]</code> dizisinin içine eleman eklenebilir; değişmeyen şey referanstır).</li>
+      <li><strong><code>let</code>:</strong> Döngü sayaçları veya <code>let txt = "";</code> gibi sonradan değişecek değişkenler için kullanılır; blok kapsamlıdır (block-scoped).</li>
+      <li><strong><code>===</code> (strict equality):</strong> Hem değeri hem tipi kontrol eder (<code>"5" === 5</code> → <code>false</code>). <code>==</code> otomatik tip dönüşümü yaptığı için beklenmedik hatalara yol açar (<code>"" == 0</code> → <code>true</code>!).</li>
+    </ul>
+  </div>
+  <p>Diziler üzerinde modern işlemler: <code>forEach</code> (yan etki/döngü), <code>map</code> (yeni dizi üretme), <code>filter</code> (koşula uyanları süzme — ör. $4$ yıldız ve üzeri araçları seçmek: <code>cars.filter(c =&gt; c.rating &gt;= 4)</code>).</p>
+</section>
+
+<section class="lsec" id="week4-code-trace" data-min="6">
+  <h2>Gerçek Ders Örneği: <code>cars.forEach</code> ile Dinamik <code>&lt;select&gt;</code></h2>
+  <p>Depodaki gerçek sınıf örneğine (<code>resources/code/week4-cars-select.html</code>) bakalım:</p>
+  <pre><code>&lt;label for="cars"&gt;Choose a car:&lt;/label&gt;
+&lt;select name="cars" id="cars"&gt;&lt;/select&gt;
+
+&lt;script&gt;
+  const cars = ["BMW", "Toyoto", "opel", "audi", "arinmis"];
+  let txt = "";
+  cars.forEach((value) =&gt; {
+    console.log(value);
+    txt += `&lt;option value="${value.toLowerCase()}"&gt;${value.toUpperCase()}&lt;/option&gt;`;
+  });
+  document.getElementById("cars").innerHTML = txt;
+&lt;/script&gt;</code></pre>
+  <p>Aşağıdaki adımlayıcı, bu JavaScript döngüsünü gerçek çalıştırma sonucunda adım adım izleyerek <code>txt</code> değişkeninin nasıl biriktiğini ve <code>&lt;select id="cars"&gt;</code> öğesinin ne zaman güncellendiğini gösterir:</p>
+  <div id="dom-stepper"></div>
+  <div class="box box--intuition"><span class="box__label">Sezgi · Neden <code>innerHTML</code> Döngünün Dışında?</span>
+    <p><code>txt</code> birleştirme işlemi döngü içinde bellekte yapılır; <code>document.getElementById("cars").innerHTML = txt</code> ise <strong>yalnızca bir kez</strong> döngü sonunda çağrılır. Her adımda <code>innerHTML += ...</code> yazmak, $n$ eleman için tarayıcının DOM'u $n$ kez baştan parse etmesine yol açar ($O(n^2)$ maliyet); döngü dışında tek yazma ise $O(n)$'dir.</p>
+  </div>
+  <div class="quiz" id="cse335-w5-q1">
+    <p class="quiz__q">Hafta 4 örneğinde <code>&lt;script&gt;</code> etiketi <code>&lt;select id="cars"&gt;</code> etiketinden <strong>önce</strong> (ör. <code>&lt;head&gt;</code> içinde <code>defer</code> olmadan) konulsaydı ne olurdu?</p>
+    <button class="quiz__opt" data-correct><code>document.getElementById("cars")</code> henüz DOM'da oluşmadığı için <code>null</code> döner ve <code>TypeError</code> hatası oluşur<span class="why">Tarayıcı HTML'i yukarıdan aşağıya ayrıştırır; <code>&lt;select&gt;</code> henüz okunmadan çalışan script onu bulamaz. Çözüm: script'i <code>&lt;/body&gt;</code> öncesine koymak veya <code>defer</code> / <code>DOMContentLoaded</code> kullanmaktır.</span></button>
+    <button class="quiz__opt">JavaScript otomatik olarak bekler ve sayfa bitince çalışır<span class="why">Normal <code>&lt;script&gt;</code> etiketleri karşılaşıldığı anda hemen çalışır; beklemek için <code>defer</code> veya <code>DOMContentLoaded</code> gerekir.</span></button>
+    <button class="quiz__opt"><code>cars</code> dizisi ters sırada listelenir<span class="why">Hata sırayla ilgili değil, hedef DOM düğümünün henüz var olmamasıyla ilgilidir.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="events-and-xss" data-min="6">
+  <h2>Olaylar (Events) ve <code>innerHTML</code> vs. <code>textContent</code></h2>
+  <p>Kullanıcı dropdown'dan bir marka seçtiğinde (<code>change</code>) veya formu gönderdiğinde (<code>submit</code>) tepki vermek için <code>addEventListener</code> kullanılır:</p>
+  <pre><code>const selectEl = document.getElementById("cars");
+selectEl.addEventListener("change", (e) =&gt; {
+  document.getElementById("picked").textContent = e.target.value;
+});</code></pre>
+  <div class="box box--trap"><span class="box__label">Tuzak · Kullanıcı Girdisinde <code>innerHTML</code> Kullanımı (DOM XSS)</span>
+    <p><code>week4-cars-select.html</code> örneğinde <code>cars</code> dizisi kodun içine sabit (güvenilir) yazıldığı için <code>innerHTML</code> tehlikesizdir. Ancak kullanıcıdan veya API'den gelen bir metni doğrudan <code>innerHTML</code> ile DOM'a basarsan <code>&lt;img src=x onerror=alert(1)&gt;</code> gibi bir girdi tarayıcıda <strong>XSS (Cross-Site Scripting)</strong> kodu çalıştırır! Güvenli yol:</p>
+    <pre><code>const opt = document.createElement("option");
+opt.value = value.toLowerCase();
+opt.textContent = value.toUpperCase();
+selectEl.appendChild(opt);</code></pre>
+  </div>
+  <div class="quiz" id="cse335-w5-q2">
+    <p class="quiz__q">Car Fleet kullanıcı yorumlarını ekranda gösterirken, bir kullanıcının yorum alanına yazdığı <code>&lt;script&gt;...&lt;/script&gt;</code> metninin kod olarak çalışmasını önlemek için en güvenli DOM yazma yöntemi hangisidir?</p>
+    <button class="quiz__opt" data-correct><code>commentEl.textContent = userReview;</code> kullanmak<span class="why"><code>textContent</code> verilen dizeyi HTML olarak ayrıştırmaz, olduğu gibi düz metin düğümü olarak ekler.</span></button>
+    <button class="quiz__opt"><code>commentEl.innerHTML = userReview;</code> kullanmak<span class="why"><code>innerHTML</code> HTML/JS etiketlerini çalıştırır ve DOM XSS açığı doğurur.</span></button>
+    <button class="quiz__opt"><code>eval(userReview);</code> çağırmak<span class="why"><code>eval()</code> gelen metni doğrudan JavaScript kodu olarak yürütür — en tehlikeli açıktır.</span></button>
+  </div>
+</section>
+
+</article>
+<script>
+(function(){
+  const cars = ["BMW", "Toyoto", "opel", "audi", "arinmis"];
+  const frames = [];
+  let acc = [];
+  frames.push({
+    idx: -1,
+    acc: [],
+    domUpdated: false,
+    caption: "<strong>Başlangıç:</strong> <code>const cars = [\"BMW\", \"Toyoto\", \"opel\", \"audi\", \"arinmis\"];</code> ve <code>let txt = \"\";</code>. <code>&lt;select id=\"cars\"&gt;</code> şu an boş."
+  });
+  cars.forEach((value, i) => {
+    const low = value.toLowerCase();
+    const up = value.toUpperCase();
+    const snippet = `<option value="${low}">${up}</option>`;
+    acc = acc.concat([{ low, up, snippet }]);
+    frames.push({
+      idx: i,
+      acc: acc.slice(),
+      domUpdated: false,
+      caption: `<strong>Adım ${i + 1} (<code>value = "${value}"</code>):</strong> <code>toLowerCase()</code> → <code>"${low}"</code>, <code>toUpperCase()</code> → <code>"${up}"</code>. <code>txt</code> dizgesine eklendi (DOM henüz değişmedi).`
+    });
+  });
+  frames.push({
+    idx: cars.length,
+    acc: acc.slice(),
+    domUpdated: true,
+    caption: "<strong>Döngü Sonu:</strong> <code>document.getElementById(\"cars\").innerHTML = txt;</code> tek seferde çalışır ve 5 seçenekli dropdown DOM'a yerleşir."
+  });
+  const el = document.getElementById("dom-stepper");
+  if (el && window.Lab) {
+    Lab.stepper(el, {
+      title: "Week 4 Canlı İzleme — cars.forEach() → <select id=\"cars\">",
+      frames,
+      render(f, stepIdx, stage) {
+        const arrHtml = Lab.arrayView(cars, {
+          pointers: f.idx >= 0 && f.idx < cars.length ? { value: f.idx } : {},
+          marks: f.idx >= 0 && f.idx < cars.length ? { [f.idx]: "hi" } : {}
+        });
+        const lines = f.acc.length
+          ? f.acc.map(o => `&lt;option value="${o.low}"&gt;${o.up}&lt;/option&gt;`).join("\n")
+          : "(boş string)";
+        const preview = f.domUpdated
+          ? `<select style="padding:6px 10px;border-radius:8px;border:1px solid var(--ok);background:var(--ok-bg);color:var(--fg);font:inherit">${f.acc.map(o => `<option value="${o.low}">${o.up}</option>`).join("")}</select> <span style="color:var(--ok);font-weight:600">DOM güncellendi ✓</span>`
+          : `<select disabled style="padding:6px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--paper);color:var(--fg-subtle);font:inherit"><option>(boş)</option></select> <span style="color:var(--fg-subtle)">DOM bekliyor</span>`;
+        stage.innerHTML = `${arrHtml}
+          <div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--stone-050);border:1px solid var(--border-strong);font-family:monospace;font-size:.86rem;white-space:pre-wrap;color:var(--fg)"><strong>txt =</strong>\n${lines}</div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong>&lt;select id="cars"&gt;:</strong> ${preview}</div>`;
+      }
+    });
+  }
+})();
+</script>

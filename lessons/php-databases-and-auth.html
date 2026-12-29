@@ -1,0 +1,103 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--final">Final</span>
+    <span class="src">Hafta 11 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/notes/save-to-db-auth.md" target="_blank" rel="noopener noreferrer">Save-to-DB Auth Notu ↗</a></span>
+  </div>
+  <h1>PHP, Veritabanları, JDBC ve Kimlik Doğrulama</h1>
+  <p class="lead">PDO/MySQLi ile veritabanı bağlantısı, syllabus'taki JDBC karşılığı, Prepared Statements ile SQL Injection koruması ve depodaki <code>save-to-db</code> kimlik doğrulama şeması.</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="pdo-vs-jdbc" data-min="4">
+  <h2>Veritabanı Bağlantısı: PHP PDO vs. Java JDBC</h2>
+  <p>Resmi ders içeriğinde hem <strong>PHP Veritabanları</strong> hem de <strong>JDBC (Java Database Connectivity)</strong> yer alır. Dil değişse de ilişkisel veritabanıyla güvenli konuşma mimarisi birebir aynıdır:</p>
+  <div class="box box--rule"><span class="box__label">Karşılaştırma · PHP PDO ve Java JDBC Kavram Eşlemesi</span>
+    <ul>
+      <li><strong>Bağlantı (Connection):</strong> PHP'de <code>new PDO("mysql:host=localhost;dbname=fleet;charset=utf8mb4", $user, $pass)</code> ↔ Java JDBC'de <code>DriverManager.getConnection(url, user, pass)</code>.</li>
+      <li><strong>Hazırlanmış İfade (Prepared Statement):</strong> PHP'de <code>$stmt = $pdo-&gt;prepare("SELECT ... WHERE email = ?")</code> ↔ JDBC'de <code>PreparedStatement ps = conn.prepareStatement("SELECT ... WHERE email = ?")</code>.</li>
+      <li><strong>Sonuç Okuma:</strong> PHP'de <code>$stmt-&gt;fetch(PDO::FETCH_ASSOC)</code> ↔ JDBC'de <code>ResultSet rs = ps.executeQuery()</code>.</li>
+    </ul>
+  </div>
+  <div class="box box--intuition"><span class="box__label">Sezgi · Neden String Birleştirme Yasak?</span>
+    <p>Eğer <code>"SELECT * FROM users WHERE email = '" . $email . "'"</code> yazarsan ve kullanıcı e-posta kutusuna <code>' OR '1'='1' -- </code> girerse, sorgu mantığı kırılır ve herkesin hesabına şifresiz girilir (<strong>SQL Injection</strong>). <strong>Prepared Statements</strong> ise önce SQL şablonunu veritabanında derler, ardından kullanıcı verisini <em>yalnızca parametre</em> olarak bağlar — girdi asla SQL komutu olarak çalıştırılamaz.</p>
+  </div>
+</section>
+
+<section class="lsec" id="save-to-db-schema" data-min="5">
+  <h2>Ders Notundaki Kimlik Doğrulama Şeması (<code>save-to-db</code>)</h2>
+  <p>Depodaki <code>resources/notes/save-to-db-auth.md</code> notu, Car Fleet kullanıcı tablosu için dört temel gereksinim belirtir: <em>save user email and password</em>, <em>check this info while login</em>, <em>add date automatically</em> ve <em>is user active column</em>. Bunu temiz bir SQL şemasına dökelim:</p>
+  <pre><code>CREATE TABLE users (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  email         VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role          ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+  is_active     TINYINT(1) NOT NULL DEFAULT 1,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);</code></pre>
+  <div class="box box--trap"><span class="box__label">Tuzak · Düz Metin veya MD5 Şifre Saklamak</span>
+    <p>Veritabanı sızdığında düz metin veya hızlı özetlenmiş (<code>MD5</code> / <code>SHA-1</code>) şifreler saniyeler içinde kırılır. Modern PHP'de kayıt anında <code>$hash = password_hash($plain, PASSWORD_DEFAULT);</code> (bcrypt/Argon2, otomatik salt ile) ve giriş anında <code>password_verify($plain, $user['password_hash'])</code> kullanılır. $N$ karakterli bir parolanın arama uzayı alfabe büyüklüğü $|\Sigma|$ için $|\Sigma|^N$ iken, yavaş hash + salt kaba kuvvet (brute-force) ve gökkuşağı tablosu (rainbow table) saldırılarını etkisizleştirir.</p>
+  </div>
+  <div class="quiz" id="cse335-w11-q1">
+    <p class="quiz__q"><code>users</code> tablosunda <code>created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP</code> ve <code>is_active TINYINT(1) DEFAULT 1</code> sütunlarının tasarımıyla ilgili hangisi doğrudur?</p>
+    <button class="quiz__opt" data-correct>Kayıt tarihi veritabanı tarafından otomatik atanır; <code>is_active = 0</code> ile hesap geçmişi silinmeden (soft-disable) giriş engellenebilir<span class="why">Car Fleet'te eski kiralama/ödeme kayıtları kullanıcıya bağlıdır; satırı silmek yerine <code>is_active = 0</code> yapmak veri bütünlüğünü korur.</span></button>
+    <button class="quiz__opt"><code>created_at</code> kullanıcının formdan elle girmesi gereken bir alandır<span class="why">Ders notundaki "add date automatically" kuralı gereği tarih veritabanı varsayılanı (<code>CURRENT_TIMESTAMP</code>) ile otomatik eklenir.</span></button>
+    <button class="quiz__opt"><code>is_active</code> yalnızca CSS rengi belirlemek için vardır, login sırasında kontrol edilmez<span class="why">Pasife alınmış (<code>is_active = 0</code>) bir hesap giriş sırasında reddedilmelidir.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="auth-stepper-sec" data-min="7">
+  <h2>Canlı İzleme: Güvenli Login Doğrulama Akışı</h2>
+  <p>Car Fleet gereksinimlerinde hem Admin hem User girişinde <em>"If authentication fails, the system shows error messages"</em> kuralı vardır. Ancak hata mesajı <em>"Bu e-posta yok"</em> yerine <em>"E-posta veya şifre hatalı"</em> şeklinde genel olmalıdır (hesap varlığı sızdırılmaz — <strong>user enumeration</strong> önlemi).</p>
+  <p>Güvenli PHP + PDO giriş akışını adım adım izle:</p>
+  <div id="auth-stepper"></div>
+  <pre><code>$stmt = $pdo-&gt;prepare("SELECT id, password_hash, role, is_active FROM users WHERE email = :email");
+$stmt-&gt;execute([":email" =&gt; $email]);
+$user = $stmt-&gt;fetch(PDO::FETCH_ASSOC);
+
+if (!$user || !$user["is_active"] || !password_verify($password, $user["password_hash"])) {
+  $error = "E-posta veya şifre hatalı.";
+} else {
+  session_regenerate_id(true);
+  $_SESSION["user_id"] = $user["id"];
+  $_SESSION["role"]    = $user["role"];
+}</code></pre>
+  <div class="quiz" id="cse335-w11-q2">
+    <p class="quiz__q">Aşağıdaki PHP PDO sorgularından hangisi SQL Injection saldırısına karşı <strong>güvenlidir</strong>?</p>
+    <button class="quiz__opt" data-correct><code>$stmt = $pdo-&gt;prepare("SELECT * FROM users WHERE email = ?"); $stmt-&gt;execute([$email]);</code><span class="why">Sorgu yapısı ile veri parametresi ayrıldığı için <code>$email</code> içindeki tırnaklar SQL sözdizimini değiştiremez.</span></button>
+    <button class="quiz__opt"><code>$pdo-&gt;query("SELECT * FROM users WHERE email = '$email'");</code><span class="why">Değişken doğrudan SQL metnine gömüldüğü için klasik SQL Injection açığı oluşturur.</span></button>
+    <button class="quiz__opt"><code>$pdo-&gt;exec("SELECT * FROM users WHERE email = " . $_POST["email"]);</code><span class="why">Hem tırnaksız string birleştirme hem de doğrudan <code>$_POST</code> kullanımı yüksek riskli SQL Injection açığıdır.</span></button>
+  </div>
+</section>
+
+</article>
+<script>
+(function(){
+  const steps = ["1. POST Form", "2. Prepared SQL", "3. is_active", "4. password_verify", "5. Session"];
+  const frames = [
+    { at: 0, ok: true, detail: 'email="ada@fleet.io", password="********"', caption: "<strong>1. Form Gönderimi:</strong> Kullanıcı <code>method=\"POST\"</code> ile giriş verisini gönderir. Boş alan ve e-posta biçimi PHP'de kontrol edilir." },
+    { at: 1, ok: true, detail: 'SELECT id, password_hash, role, is_active FROM users WHERE email = :email', caption: "<strong>2. Prepared Statement:</strong> E-posta parametre olarak bağlanır. Girdi <code>' OR 1=1 --</code> olsa bile SQL enjeksiyonu imkânsızdır." },
+    { at: 2, ok: true, detail: 'Kayıt bulundu · is_active = 1 · created_at = 2026-10-12', caption: "<strong>3. Aktiflik Kontrolü:</strong> <code>save-to-db</code> şemasındaki <code>is_active</code> sütunu 1 mi? Eğer 0 ise hesap askıdadır ve giriş reddedilir." },
+    { at: 3, ok: false, detail: 'password_verify($input, "$2y$10$...") === false', caption: "<strong>4a. Yanlış Şifre Senaryosu:</strong> Hash eşleşmezse genel hata mesajı döner: <em>\"E-posta veya şifre hatalı.\"</em> (E-postanın varlığı ifşa edilmez.)" },
+    { at: 3, ok: true, detail: 'password_verify($input, "$2y$10$...") === true', caption: "<strong>4b. Doğru Şifre Senaryosu:</strong> Girilen düz şifre veritabanındaki tuzlu hash ile eşleşir." },
+    { at: 4, ok: true, detail: 'session_regenerate_id(true); $_SESSION["role"] = "admin";', caption: "<strong>5. Oturum Başlatma:</strong> Yeni oturum kimliği üretilir, kullanıcı rolüne göre Admin veya User paneline yönlendirilir." }
+  ];
+  const el = document.getElementById("auth-stepper");
+  if (el && window.Lab) {
+    Lab.stepper(el, {
+      title: "Güvenli Login & save-to-db Doğrulama Akışı",
+      frames,
+      render(f, idx, stage) {
+        const boxes = steps.map((s, i) => {
+          const on = i === f.at;
+          const border = on ? (f.ok ? "var(--ok)" : "var(--bad)") : "var(--border-strong)";
+          const bg = on ? (f.ok ? "var(--ok-bg)" : "var(--bad-bg)") : "var(--paper)";
+          return `<div style="padding:8px 12px;border:2px solid ${border};border-radius:10px;background:${bg};font-weight:${on ? 700 : 500};color:var(--fg);font-size:.9rem">${s}</div>`;
+        }).join('<span style="color:var(--fg-subtle);font-weight:700">→</span>');
+        stage.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 2px">${boxes}</div>
+          <div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--stone-050);border:1px solid var(--border-strong);font-size:.9rem;color:var(--fg)"><code>${f.detail}</code> · <strong style="color:${f.ok ? "var(--ok)" : "var(--bad)"}">${f.ok ? "Geçti ✓" : "Reddedildi ✗"}</strong></div>`;
+      }
+    });
+  }
+})();
+</script>

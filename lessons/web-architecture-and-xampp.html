@@ -1,0 +1,105 @@
+<header class="lesson-head">
+  <div class="lesson-head__meta">
+    <span class="chip chip--vize">Vize</span>
+    <span class="src">Hafta 1 · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/syllabus/cse-236-web-programming-syllabus.pdf" target="_blank" rel="noopener noreferrer">Resmi Syllabus (PDF) ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/resources/notes/week1-xampp-server.md" target="_blank" rel="noopener noreferrer">XAMPP Notu ↗</a> · <a href="https://github.com/AkdenizOS/CSE-335-Web-Programming/blob/main/assignments/car-fleet-project/requirements.txt" target="_blank" rel="noopener noreferrer">Car Fleet Proje Gereksinimleri ↗</a></span>
+  </div>
+  <h1>Web Mimarisi, İstemci-Sunucu ve XAMPP</h1>
+  <p class="lead">İstemci-Sunucu (Client-Server) mimarisi, HTTP istek-yanıt döngüsü, XAMPP/Apache üzerinde yerel web sunucusu çalıştırma ve dönem projesi gereksinim analizi.</p>
+</header>
+
+<article class="lesson">
+
+<section class="lsec" id="client-server-http" data-min="4">
+  <h2>İstemci-Sunucu (Client-Server) Mimarisi ve HTTP</h2>
+  <p>Tarayıcı adres çubuğuna <code>http://localhost/fleet/index.php</code> yazdığında ekranda gördüğün sayfa bilgisayarındaki ham dosya değildir; bir <strong>İstemci (Client)</strong> ile bir <strong>Sunucu (Server)</strong> arasındaki <strong>HTTP (HyperText Transfer Protocol)</strong> konuşmasının sonucudur.</p>
+  <div class="box box--intuition"><span class="box__label">Sezgi · Restoran Benzetmesi</span>
+    <p>Tarayıcı (Chrome, Firefox) <em>müşteri</em>, HTTP mesajı <em>sipariş fişi</em>, Apache web sunucusu <em>garson</em>, PHP yorumlayıcısı <em>aşçı</em>, MySQL veritabanı ise <em>kiler</em> gibidir. Müşteri hiçbir zaman mutfağa girip PHP veya SQL kodunu görmez; masasına yalnızca hazır tabak (HTML/CSS/JS/JSON) gelir.</p>
+  </div>
+  <div class="box box--rule"><span class="box__label">Kural · HTTP İstek Metotları ve Durum Kodları</span>
+    <ul>
+      <li><strong><code>GET</code>:</strong> Sunucudan kaynak okur; parametreler URL içinde (<code>?brand=BMW&amp;star=4</code>) taşınır. Yan etkisiz (idempotent) olmalıdır.</li>
+      <li><strong><code>POST</code>:</strong> Sunucuya yeni veri gönderir (giriş formu, araç kiralama, kayıt); veri HTTP gövdesinde (request body) taşınır.</li>
+      <li><strong>Durum Kodları (Status Codes):</strong> $2\text{xx}$ başarılı (<code>200 OK</code>, <code>201 Created</code>), $3\text{xx}$ yönlendirme (<code>302 Found</code>), $4\text{xx}$ istemci hatası (<code>400 Bad Request</code>, <code>401 Unauthorized</code>, <code>404 Not Found</code>), $5\text{xx}$ sunucu hatası (<code>500 Internal Server Error</code>).</li>
+    </ul>
+  </div>
+  <p>Bir sayfanın tarayıcıda görünme süresi kabaca $T_{\text{toplam}} \approx T_{\text{DNS}} + T_{\text{TCP/TLS}} + T_{\text{sunucu}} + T_{\text{aktarım}} + T_{\text{render}}$ toplamıdır. Yerel geliştirmede <code>localhost</code> ($127.0.0.1$) kullanıldığında ağ gecikmesi neredeyse sıfıra iner.</p>
+</section>
+
+<section class="lsec" id="http-stepper-sec" data-min="4">
+  <h2>Canlı İzleme: XAMPP / Apache Üzerinde İstek-Yanıt Döngüsü</h2>
+  <p>Ders notunda (<code>week1-xampp-server.md</code>) ilk görevimiz XAMPP içindeki <strong>Apache</strong> sunucusu üzerinde bir <em>Hello World</em> sayfası çalıştırmaktır. <strong>XAMPP</strong> = Cross-Platform (<strong>X</strong>) + <strong>A</strong>pache + <strong>M</strong>ariaDB/MySQL + <strong>P</strong>HP + <strong>P</strong>erl paketidir.</p>
+  <p>Bir kullanıcının <code>http://localhost/car-fleet/cars.php</code> adresini açtığında perde arkasında neler olduğunu adım adım izle:</p>
+  <div id="http-stepper"></div>
+  <div class="box box--trap"><span class="box__label">Tuzak · Çift Tıklayıp <code>file://</code> ile Açmak</span>
+    <p>HTML veya PHP dosyasını masaüstünden çift tıklayarak <code>file:///Users/.../index.php</code> şeklinde açarsan Apache araya girmez! HTML görünse bile PHP kodu hiç çalışmaz (düz metin olarak görünür) ve kök-göreli yollar kırılır. Dosyaları <code>xampp/htdocs/proje/</code> içine koyup <code>http://localhost/proje/</code> üzerinden açmalısın.</p>
+  </div>
+  <div class="quiz" id="cse335-w1-q1">
+    <p class="quiz__q">Bir öğrenci <code>hello.php</code> dosyasını <code>htdocs</code> içine koymak yerine masaüstünde çift tıklayıp tarayıcıda açıyor ve ekranda <code>&lt;?php echo "Merhaba"; ?&gt;</code> kodunun kendisini görüyor. Bunun nedeni nedir?</p>
+    <button class="quiz__opt" data-correct>Dosya <code>file://</code> protokolüyle doğrudan açıldığı için Apache web sunucusu ve PHP yorumlayıcısı devreye girmedi<span class="why">PHP sunucu tarafında çalışır; yorumlanabilmesi için isteğin Apache/XAMPP (<code>http://localhost/...</code>) üzerinden geçmesi gerekir.</span></button>
+    <button class="quiz__opt">Tarayıcıda JavaScript eklentisi kapalı olduğu için PHP çalışmadı<span class="why">PHP tarayıcıda değil sunucuda çalışır; tarayıcının JavaScript ayarıyla ilgisi yoktur.</span></button>
+    <button class="quiz__opt"><code>echo</code> komutu PHP 8'de kaldırılmıştır<span class="why"><code>echo</code> PHP'nin temel çıktı deyimidir ve tüm sürümlerde geçerlidir.</span></button>
+  </div>
+</section>
+
+<section class="lsec" id="project-planning" data-min="3">
+  <h2>Proje Planlama: Gereksinim Analizi ve UI Tasarımı</h2>
+  <p>Hafta 1 notu (<code>week1-project-steps.md</code>) kod yazmaya hemen dalmak yerine iki zorunlu başlangıç adımı tanımlar:</p>
+  <ol>
+    <li><strong>Plan the project — Requirement analysis (Gereksinim analizi):</strong> Hangi kullanıcı rolleri var? Her rol ne yapabilmeli? Hangi hata durumları yönetilmeli?</li>
+    <li><strong>Design UI (Arayüz tasarımı):</strong> Ekran akışları (wireframe/mockup), formlar, navigasyon ve veri listeleri kodlamadan önce çizilir.</li>
+  </ol>
+  <div class="box box--example"><span class="box__label">Gerçek Ders Projesi · Autonomous Car Fleet Software</span>
+    <p>Depodaki <code>assignments/car-fleet-project/requirements.txt</code> dosyası dönem projesini iki ana role ayırır:</p>
+    <ul>
+      <li><strong>Administrator Side (8 gereksinim):</strong> E-posta/şifre girişi, şifremi unuttum ve hata mesajları; araçları marka ve yıldıza göre filtreleme; tüm kullanıcı bilgilerini görme; filo istatistikleri (elektrik maliyeti, gelir); aracın meşgul/boş durumu, aktif rotası ve kiralayan kişi; araç ve şarj istasyonu haritası; batarya seviyesi; otonom aracın gerçek zamanlı videosu.</li>
+      <li><strong>User Side (8 gereksinim):</strong> Giriş / şifre kurtarma / kayıt (signup); araç kiralama; ödeme bilgisi girme; profil ayarlarını (şifre, fotoğraf) değiştirme; başlangıç–bitiş noktası girip alternatif rota, maliyet ve araç seçme; tüm rotayı izleme; yolculuğu yıldızla değerlendirme.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="lsec" id="stateless-and-stack" data-min="3">
+  <h2>Statik vs. Dinamik Web ve Katman Ayrımı</h2>
+  <p>Bir web uygulamasında her teknolojinin net bir yeri vardır:</p>
+  <ul>
+    <li><strong>İstemci tarafı (Front-end / Browser):</strong> <strong>HTML5</strong> (yapı ve anlam), <strong>CSS</strong> (görünüm ve yerleşim), <strong>JavaScript</strong> (etkileşim ve DOM güncelleme).</li>
+    <li><strong>Sunucu tarafı (Back-end / Server):</strong> <strong>Apache</strong> (HTTP istek dağıtımı), <strong>PHP &amp; CodeIgniter</strong> (iş mantığı, oturum, kimlik doğrulama), <strong>MySQL / MariaDB</strong> (kalıcı veri depolama).</li>
+  </ul>
+  <div class="quiz" id="cse335-w1-q2">
+    <p class="quiz__q">Car Fleet Software gereksinimlerinden hangisi mutlaka sunucu tarafı (PHP + Veritabanı) gerektirir, yalnızca tarayıcıdaki statik HTML/CSS ile çözülemez?</p>
+    <button class="quiz__opt" data-correct>Kullanıcının sisteme kayıt olması, şifresinin doğrulanması ve kiralanan aracın durumunun tüm kullanıcılara "meşgul" olarak yansıması<span class="why">Kalıcı veri saklama, güvenli kimlik doğrulama ve birden fazla kullanıcı arasında ortak durum paylaşımı sunucu ve veritabanı gerektirir.</span></button>
+    <button class="quiz__opt">Giriş butonunun arka plan rengini mavi yapıp köşelerini yuvarlamak<span class="why">Görsel stil tamamen istemci tarafında CSS ile yapılır.</span></button>
+    <button class="quiz__opt">Sayfa başlığını <code>&lt;h1&gt;</code> etiketiyle kalın göstermek<span class="why">Belge yapısı istemci tarafında HTML ile tanımlanır.</span></button>
+  </div>
+</section>
+
+</article>
+<script>
+(function(){
+  const nodes = ["Tarayıcı", "Apache (XAMPP)", "PHP Motoru", "MySQL DB"];
+  const frames = [
+    { active: 0, arrow: "GET /car-fleet/cars.php HTTP/1.1", status: "İstek hazırlanıyor", caption: "<strong>1. İstemci İsteği:</strong> Kullanıcı adres çubuğuna <code>http://localhost/car-fleet/cars.php</code> yazar. Tarayıcı 80. porta HTTP GET isteği gönderir." },
+    { active: 1, arrow: "htdocs/car-fleet/cars.php bulundu", status: "Apache yönlendiriyor", caption: "<strong>2. Apache Karşılar:</strong> XAMPP içindeki Apache dosyayı <code>htdocs/</code> altında bulur. Uzantı <code>.php</code> olduğu için dosyayı ham hâliyle yollamaz, PHP motoruna iletir." },
+    { active: 2, arrow: "SELECT id, brand, rating FROM cars", status: "PHP çalışıyor", caption: "<strong>3. PHP İş Mantığı:</strong> PHP betiği sunucuda çalışır, veritabanından araç listesini çekmek için parametreli SQL sorgusu hazırlar." },
+    { active: 3, arrow: "5 satır araç verisi döndü", status: "MySQL yanıtı", caption: "<strong>4. Veritabanı Sorgusu:</strong> MySQL/MariaDB filo tablosundan güncel kayıtları (marka, batarya, yıldız, durum) PHP'ye geri verir." },
+    { active: 2, arrow: "HTML kartları üretildi", status: "HTML derleniyor", caption: "<strong>5. Dinamik HTML Üretimi:</strong> PHP veriyi HTML etiketlerine döker; <code>&lt;?php ... ?&gt;</code> kodları tamamen sunucuda kalır." },
+    { active: 0, arrow: "HTTP/1.1 200 OK (Content-Type: text/html)", status: "Tarayıcı çiziyor", caption: "<strong>6. Yanıt ve Render:</strong> Apache <code>200 OK</code> yanıtını tarayıcıya yollar. Tarayıcı HTML + CSS + JS'yi işleyip araç listesini ekranda gösterir." }
+  ];
+  const el = document.getElementById("http-stepper");
+  if (el && window.Lab) {
+    Lab.stepper(el, {
+      title: "HTTP İstek-Yanıt Döngüsü (XAMPP / Apache + PHP + MySQL)",
+      frames,
+      render(f, idx, stage) {
+        const boxes = nodes.map((n, i) => {
+          const on = i === f.active;
+          const border = on ? "var(--info)" : "var(--border-strong)";
+          const bg = on ? "var(--info-bg)" : "var(--paper)";
+          return `<div style="padding:10px 14px;border:2px solid ${border};border-radius:10px;background:${bg};font-weight:${on ? 700 : 500};color:var(--fg);text-align:center;min-width:110px">${n}</div>`;
+        }).join('<span style="color:var(--fg-subtle);font-weight:700">⇄</span>');
+        stage.innerHTML = `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:12px 4px">${boxes}</div>
+          <div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--stone-050);border:1px solid var(--border-strong);font-size:.92rem;color:var(--fg)"><strong>Adım:</strong> <code>${f.arrow}</code> · <span style="color:var(--fg-muted)">${f.status}</span></div>`;
+      }
+    });
+  }
+})();
+</script>
